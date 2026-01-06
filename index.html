@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curral - Sistema de Pedidos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'curral-red': '#dc2626',
+                        'curral-orange': '#ea580c',
+                        'curral-yellow': '#f59e0b',
+                        'curral-green': '#16a34a',
+                        'curral-brown': '#78350f',
+                        'curral-dark': '#1f2937',
+                    },
+                    fontFamily: {
+                        'poppins': ['Poppins', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'curral': '0 4px 6px -1px rgba(220, 38, 38, 0.1), 0 2px 4px -1px rgba(220, 38, 38, 0.06)',
+                        'curral-lg': '0 10px 15px -3px rgba(220, 38, 38, 0.1), 0 4px 6px -2px rgba(220, 38, 38, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .scrollbar-thin {
+            scrollbar-width: thin;
+        }
+        .scrollbar-thin::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .tab-active {
+            background-color: #dc2626 !important;
+            color: white !important;
+        }
+    </style>
+</head>
+<body class="font-poppins bg-gray-50 text-gray-800">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-curral-dark to-curral-red text-white shadow-lg sticky top-0 z-40">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="flex items-center space-x-4 mb-4 md:mb-0">
+                        <div class="bg-white p-2 rounded-full">
+                            <i class="fas fa-utensils text-curral-red text-2xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl md:text-3xl font-bold">CURRAL LANCHONETE</h1>
+                            <p class="text-curral-yellow text-sm md:text-base">Sistema Inteligente de Pedidos</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <!-- Seletor de Mesa -->
+                        <div class="hidden md:block">
+                            <div class="flex items-center bg-white/20 px-3 py-2 rounded-lg">
+                                <i class="fas fa-table mr-2"></i>
+                                <span>Mesa: <span id="current-table" class="font-bold">-</span></span>
+                            </div>
+                        </div>
+                        
+                        <!-- Atendente -->
+                        <div class="text-right">
+                            <div class="text-sm">Atendente: <span class="font-semibold">João</span></div>
+                            <div class="text-xs opacity-90" id="current-time">--:--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 py-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- Coluna 1: Cardápio por Categorias -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-curral overflow-hidden">
+                        <!-- Abas de Categorias -->
+                        <div class="flex flex-wrap border-b border-gray-200">
+                            <button class="category-tab px-6 py-4 font-medium text-gray-700 hover:bg-gray-100 transition" data-category="lanches">
+                                <i class="fas fa-hamburger mr-2"></i>Lanches
+                            </button>
+                            <button class="category-tab px-6 py-4 font-medium text-gray-700 hover:bg-gray-100 transition" data-category="bebidas">
+                                <i class="fas fa-glass-whiskey mr-2"></i>Bebidas
+                            </button>
+                            <button class="category-tab px-6 py-4 font-medium text-gray-700 hover:bg-gray-100 transition" data-category="porcoes">
+                                <i class="fas fa-drumstick-bite mr-2"></i>Porções
+                            </button>
+                            <button class="category-tab px-6 py-4 font-medium text-gray-700 hover:bg-gray-100 transition" data-category="sobremesas">
+                                <i class="fas fa-ice-cream mr-2"></i>Sobremesas
+                            </button>
+                            <button class="category-tab px-6 py-4 font-medium text-gray-700 hover:bg-gray-100 transition" data-category="combos">
+                                <i class="fas fa-box mr-2"></i>Combos
+                            </button>
+                        </div>
+                        
+                        <!-- Conteúdo das Categorias -->
+                        <div class="p-6">
+                            <div id="category-content">
+                                <!-- Conteúdo será carregado dinamicamente -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Scanner QR Code -->
+                    <div class="mt-6 bg-white rounded-xl shadow-curral overflow-hidden">
+                        <div class="bg-curral-brown px-6 py-4">
+                            <h2 class="text-xl font-bold text-white flex items-center">
+                                <i class="fas fa-qrcode mr-3"></i> Escanear Mesa
+                            </h2>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <!-- Scanner -->
+                                <div>
+                                    <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center">
+                                        <i class="fas fa-camera text-4xl text-gray-400 mb-4"></i>
+                                        <p class="text-gray-600 mb-4">Aponte a câmera para o QR Code da mesa</p>
+                                        <button id="start-scan" class="bg-curral-red hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200">
+                                            <i class="fas fa-play mr-2"></i> Iniciar Scanner
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Seleção Manual -->
+                                <div>
+                                    <h3 class="font-bold text-gray-700 mb-4">Ou selecione manualmente:</h3>
+                                    <div class="grid grid-cols-4 gap-3">
+                                        <!-- Mesas serão geradas dinamicamente -->
+                                    </div>
+                                    
+                                    <div class="mt-6">
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Pedido para viagem</label>
+                                        <button id="takeaway-btn" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 rounded-lg transition duration-200">
+                                            <i class="fas fa-motorcycle mr-2"></i> Pedido para Viagem
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Coluna 2: Pedido Atual e Caixa -->
+                <div class="space-y-6">
+                    <!-- Pedido Atual -->
+                    <div class="bg-white rounded-xl shadow-curral overflow-hidden">
+                        <div class="bg-curral-orange px-6 py-4">
+                            <h2 class="text-xl font-bold text-white flex items-center justify-between">
+                                <span><i class="fas fa-clipboard-list mr-3"></i> Pedido</span>
+                                <span id="table-indicator" class="text-sm bg-white/30 px-3 py-1 rounded">Mesa -</span>
+                            </h2>
+                        </div>
+                        
+                        <div class="p-4">
+                            <!-- Itens do Pedido -->
+                            <div id="order-items" class="space-y-3 max-h-64 overflow-y-auto scrollbar-thin p-1 mb-4">
+                                <div id="empty-order" class="text-center py-8 text-gray-500">
+                                    <i class="fas fa-shopping-basket text-3xl mb-3"></i>
+                                    <p>Nenhum item adicionado</p>
+                                    <p class="text-sm mt-1">Escaneie o QR Code da mesa primeiro</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Resumo do Pedido -->
+                            <div class="border-t border-gray-200 pt-4 space-y-2">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Subtotal:</span>
+                                    <span class="font-medium">R$ <span id="subtotal">0.00</span></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-600">Taxa de serviço (10%):</span>
+                                    <span class="font-medium">R$ <span id="service-tax">0.00</span></span>
+                                </div>
+                                <div class="flex justify-between text-lg font-bold border-t border-gray-300 pt-2">
+                                    <span>TOTAL:</span>
+                                    <span class="text-curral-red">R$ <span id="order-total">0.00</span></span>
+                                </div>
+                            </div>
+                            
+                            <!-- Botões de Ação -->
+                            <div class="mt-6 space-y-3">
+                                <button id="finalize-order" class="w-full bg-curral-green hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-200 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                    <i class="fas fa-check-circle mr-2"></i> Finalizar Pedido (F2)
+                                </button>
+                                <button id="clear-order" class="w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 rounded-lg transition duration-200 flex items-center justify-center">
+                                    <i class="fas fa-trash-alt mr-2"></i> Limpar Pedido (F3)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Controle de Caixa -->
+                    <div class="bg-white rounded-xl shadow-curral overflow-hidden">
+                        <div class="bg-curral-dark px-6 py-4">
+                            <h2 class="text-xl font-bold text-white flex items-center">
+                                <i class="fas fa-cash-register mr-3"></i> Controle de Caixa
+                            </h2>
+                        </div>
+                        
+                        <div class="p-4">
+                            <!-- Estatísticas Rápidas -->
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                                    <div class="text-sm text-green-700">Lucro Hoje</div>
+                                    <div class="text-2xl font-bold text-green-800">R$ <span id="profit-today">0.00</span></div>
+                                </div>
+                                <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                    <div class="text-sm text-blue-700">Saldo Atual</div>
+                                    <div class="text-2xl font-bold text-blue-800">R$ <span id="current-balance">150.00</span></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Registro de Movimentação -->
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Valor (R$)</label>
+                                    <input type="number" id="cash-amount" step="0.01" min="0" placeholder="0.00" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-curral-red focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                                    <input type="text" id="cash-description" placeholder="Ex: Compra ingredientes..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-curral-red focus:border-transparent">
+                                </div>
+                                
+                                <div class="flex gap-3">
+                                    <button id="add-income" class="flex-1 bg-curral-green hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-200">
+                                        <i class="fas fa-plus-circle mr-2"></i> Entrada
+                                    </button>
+                                    <button id="add-expense" class="flex-1 bg-curral-red hover:bg-red-700 text-white font-bold py-3 rounded-lg transition duration-200">
+                                        <i class="fas fa-minus-circle mr-2"></i> Saída
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Botão para Relatórios -->
+                            <div class="mt-6">
+                                <button id="show-reports" class="w-full bg-curral-brown hover:bg-yellow-900 text-white font-bold py-3 rounded-lg transition duration-200">
+                                    <i class="fas fa-chart-bar mr-2"></i> Ver Relatórios Completos
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Modal de Relatórios -->
+    <div id="reports-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden">
+            <div class="bg-curral-dark px-6 py-4">
+                <h3 class="text-xl font-bold text-white">Relatórios Financeiros</h3>
+            </div>
+            <div class="p-6 overflow-y-auto max-h-[70vh]">
+                <!-- Abas dos Relatórios -->
+                <div class="flex border-b border-gray-200 mb-6">
+                    <button class="report-tab px-4 py-2 font-medium text-gray-700 hover:text-curral-red" data-report="daily">Diário</button>
+                    <button class="report-tab px-4 py-2 font-medium text-gray-700 hover:text-curral-red" data-report="weekly">Semanal</button>
+                    <button class="report-tab px-4 py-2 font-medium text-gray-700 hover:text-curral-red" data-report="monthly">Mensal</button>
+                </div>
+                
+                <!-- Conteúdo dos Relatórios -->
+                <div id="reports-content">
+                    <!-- Será preenchido dinamicamente -->
+                </div>
+                
+                <div class="mt-6 flex justify-end">
+                    <button id="close-reports" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de QR Code Scanner -->
+    <div id="scanner-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl max-w-md w-full mx-4">
+            <div class="bg-curral-red px-6 py-4 rounded-t-xl">
+                <h3 class="text-xl font-bold text-white">Escanear QR Code da Mesa</h3>
+            </div>
+            <div class="p-6">
+                <div id="scanner-container" class="w-full h-64 bg-gray-900 rounded-lg mb-4 flex items-center justify-center">
+                    <div id="scanner-viewport" class="w-full h-full"></div>
+                    <div id="scanner-placeholder" class="text-white text-center">
+                        <i class="fas fa-qrcode text-4xl mb-2"></i>
+                        <p>Scanner inicializando...</p>
+                    </div>
+                </div>
+                
+                <div class="text-center text-gray-600 text-sm mb-6">
+                    Aponte a câmera para o QR Code da mesa do cliente
+                </div>
+                
+                <div class="flex justify-between">
+                    <button id="manual-select" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg">
+                        <i class="fas fa-hand-pointer mr-2"></i> Selecionar Manual
+                    </button>
+                    <button id="close-scanner" class="bg-curral-red hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notificação -->
+    <div id="notification" class="fixed top-4 right-4 bg-white border-l-4 border-curral-red shadow-lg rounded-lg p-4 max-w-sm transform translate-x-full transition-transform duration-300 z-50">
+        <div class="flex items-start">
+            <div class="flex-shrink-0">
+                <i class="fas fa-bell text-curral-red text-xl"></i>
+            </div>
+            <div class="ml-3">
+                <p id="notification-message" class="text-gray-800 font-medium"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados do sistema
+        const menuData = {
+            lanches: [
+                { id: 1, name: "Curral Burger", price: 18.50, description: "Pão, hambúrguer, queijo, alface, tomate" },
+                { id: 2, name: "X-Curral Completo", price: 22.00, description: "Pão, 2 hambúrgueres, bacon, queijo, ovo" },
+                { id: 3, name: "Curral Bacon", price: 20.00, description: "Pão, hambúrguer, queijo, bacon crocante" },
+                { id: 4, name: "X-Salada Curral", price: 17.00, description: "Pão, hambúrguer, queijo, salada completa" },
+                { id: 5, name: "Cheese Curral", price: 16.50, description: "Pão, hambúrguer, queijo cheddar" }
+            ],
+            bebidas: [
+                { id: 6, name: "Refri Lata", price: 5.50, description: "Coca-Cola, Guaraná, Fanta" },
+                { id: 7, name: "Refri 600ml", price: 8.00, description: "Coca-Cola, Guaraná, Fanta" },
+                { id: 8, name: "Suco Natural", price: 7.00, description: "Laranja, Abacaxi, Maracujá" },
+                { id: 9, name: "Água Mineral", price: 3.50, description: "Com ou sem gás" },
+                { id: 10, name: "Cerveja Lata", price: 6.50, description: "Heineken, Brahma, Skol" }
+            ],
+            porcoes: [
+                { id: 11, name: "Porção de Fritas", price: 15.00, description: "Porção individual" },
+                { id: 12, name: "Anéis de Cebola", price: 14.00, description: "Porção com molho" },
+                { id: 13, name: "Frango a Passarinho", price: 18.00, description: "Porção para 2 pessoas" },
+                { id: 14, name: "Batata Rústica", price: 16.00, description: "Com alecrim e sal grosso" }
+            ],
+            sobremesas: [
+                { id: 15, name: "Sorvete Casquinha", price: 6.00, description: "Chocolate, Morango, Creme" },
+                { id: 16, name: "Milk-shake Curral", price: 12.00, description: "Chocolate, Morango, Ovomaltine" },
+                { id: 17, name: "Pudim", price: 8.00, description: "Caseiro com calda de caramelo" },
+                { id: 18, name: "Brownie", price: 9.00, description: "Com sorvete e calda" }
+            ],
+            combos: [
+                { id: 19, name: "Combo Curral 1", price: 30.00, description: "Curral Burger + Fritas + Refri" },
+                { id: 20, name: "Combo Curral 2", price: 35.00, description: "X-Curral + Anéis de Cebola + Refri" },
+                { id: 21, name: "Combo Família", price: 65.00, description: "4 Lanches + 2 Porções + 4 Refris" }
+            ]
+        };
+
+        // Estado do sistema
+        let currentOrder = [];
+        let currentTable = null;
+        let currentTakeaway = false;
+        
+        // Dados financeiros
+        let financialData = {
+            balance: 150.00,
+            today: {
+                date: new Date().toLocaleDateString('pt-BR'),
+                sales: 325.50,
+                expenses: 120.00,
+                profit: 205.50,
+                transactions: [
+                    { type: 'sale', value: 85.50, description: 'Venda Mesa 3', time: '11:45' },
+                    { type: 'expense', value: 25.00, description: 'Compra pães', time: '10:15' },
+                    { type: 'sale', value: 42.00, description: 'Venda Mesa 1', time: '12:30' },
+                    { type: 'sale', value: 68.00, description: 'Venda Viagem', time: '13:20' },
+                    { type: 'sale', value: 80.00, description: 'Venda Mesa 5', time: '14:10' },
+                    { type: 'expense', value: 95.00, description: 'Compra carne', time: '09:30' }
+                ]
+            },
+            week: {
+                sales: 1850.75,
+                expenses: 650.25,
+                profit: 1200.50
+            },
+            month: {
+                sales: 8250.30,
+                expenses: 3200.75,
+                profit: 5049.55
+            }
+        };
+
+        // Mesas disponíveis
+        const tables = Array.from({ length: 12 }, (_, i) => ({
+            id: i + 1,
+            number: i + 1,
+            qrCode: `CURRAL-MESA-${i + 1}`,
+            occupied: Math.random() > 0.7
+        }));
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            initSystem();
+            setupEventListeners();
+            generateTables();
+            loadCategory('lanches');
+            updateFinancialDisplay();
+        });
+
+        function initSystem() {
+            updateClock();
+            setInterval(updateClock, 60000);
+        }
+
+        function setupEventListeners() {
+            // Categorias
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const category = this.dataset.category;
+                    loadCategory(category);
+                    
+                    // Atualizar aba ativa
+                    document.querySelectorAll('.category-tab').forEach(t => {
+                        t.classList.remove('tab-active', 'text-white');
+                        t.classList.add('text-gray-700');
+                    });
+                    this.classList.add('tab-active', 'text-white');
+                    this.classList.remove('text-gray-700');
+                });
+            });
+
+            // Scanner
+            document.getElementById('start-scan').addEventListener('click', openScanner);
+            document.getElementById('close-scanner').addEventListener('click', closeScanner);
+            document.getElementById('manual-select').addEventListener('click', () => {
+                closeScanner();
+                showNotification("Selecione uma mesa manualmente");
+            });
+
+            // Pedido para viagem
+            document.getElementById('takeaway-btn').addEventListener('click', () => {
+                currentTable = null;
+                currentTakeaway = true;
+                updateTableDisplay('Viagem');
+                enableOrderButtons();
+                showNotification("Pedido para viagem selecionado");
+            });
+
+            // Botões do pedido
+            document.getElementById('finalize-order').addEventListener('click', finalizeOrder);
+            document.getElementById('clear-order').addEventListener('click', clearOrder);
+
+            // Controle de caixa
+            document.getElementById('add-income').addEventListener('click', () => addTransaction('income'));
+            document.getElementById('add-expense').addEventListener('click', () => addTransaction('expense'));
+
+            // Relatórios
+            document.getElementById('show-reports').addEventListener('click', showReports);
+            document.getElementById('close-reports').addEventListener('click', closeReports);
+
+            // Atalhos de teclado
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+        }
+
+        function loadCategory(category) {
+            const container = document.getElementById('category-content');
+            const items = menuData[category] || [];
+            
+            let html = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+            
+            items.forEach(item => {
+                html += `
+                    <div class="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-curral-red transition duration-200">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-gray-800">${item.name}</h4>
+                                <p class="text-sm text-gray-600 mt-1">${item.description}</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="text-lg font-bold text-curral-red">R$ ${item.price.toFixed(2)}</div>
+                                <button class="add-item-btn mt-2 bg-curral-red hover:bg-red-700 text-white rounded-lg px-4 py-2 text-sm transition duration-200" data-id="${item.id}">
+                                    <i class="fas fa-plus mr-1"></i> Adicionar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+            container.innerHTML = html;
+            
+            // Adicionar event listeners aos botões
+            document.querySelectorAll('.add-item-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const itemId = parseInt(this.dataset.id);
+                    addItemToOrder(itemId);
+                });
+            });
+        }
+
+        function addItemToOrder(itemId) {
+            if (!currentTable && !currentTakeaway) {
+                showNotification("Selecione uma mesa primeiro!", "error");
+                return;
+            }
+
+            // Encontrar o item em todas as categorias
+            let item = null;
+            for (const category in menuData) {
+                item = menuData[category].find(i => i.id === itemId);
+                if (item) break;
+            }
+
+            if (!item) return;
+
+            // Verificar se já está no pedido
+            const existingItem = currentOrder.find(i => i.id === itemId);
+            
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                currentOrder.push({
+                    id: item.id,
+                    name: item.name,
+                    price: item.price,
+                    quantity: 1
+                });
+            }
+
+            updateOrderDisplay();
+            showNotification(`${item.name} adicionado ao pedido`);
+        }
+
+        function updateOrderDisplay() {
+            const container = document.getElementById('order-items');
+            const emptyOrder = document.getElementById('empty-order');
+            
+            if (currentOrder.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyOrder);
+                updateOrderTotals();
+                return;
+            }
+
+            emptyOrder.remove();
+            
+            let html = '';
+            currentOrder.forEach((item, index) => {
+                const total = item.price * item.quantity;
+                html += `
+                    <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                        <div class="flex-1">
+                            <div class="font-medium text-gray-800">${item.name}</div>
+                            <div class="text-sm text-gray-500">R$ ${item.price.toFixed(2)} cada</div>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="flex items-center space-x-2">
+                                <button class="decrease-qty bg-gray-200 hover:bg-gray-300 w-8 h-8 rounded-full flex items-center justify-center transition duration-200" data-index="${index}">
+                                    <i class="fas fa-minus text-sm"></i>
+                                </button>
+                                <span class="font-bold w-6 text-center">${item.quantity}</span>
+                                <button class="increase-qty bg-gray-200 hover:bg-gray-300 w-8 h-8 rounded-full flex items-center justify-center transition duration-200" data-index="${index}">
+                                    <i class="fas fa-plus text-sm"></i>
+                                </button>
+                            </div>
+                            <div class="text-right min-w-20">
+                                <div class="font-bold text-curral-red">R$ ${total.toFixed(2)}</div>
+                            </div>
+                            <button class="remove-item text-red-500 hover:text-red-700" data-index="${index}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateOrderTotals();
+            
+            // Adicionar event listeners
+            document.querySelectorAll('.decrease-qty').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    updateItemQuantity(index, -1);
+                });
+            });
+
+            document.querySelectorAll('.increase-qty').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    updateItemQuantity(index, 1);
+                });
+            });
+
+            document.querySelectorAll('.remove-item').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index);
+                    removeItemFromOrder(index);
+                });
+            });
+        }
+
+        function updateItemQuantity(index, change) {
+            currentOrder[index].quantity += change;
+            
+            if (currentOrder[index].quantity <= 0) {
+                currentOrder.splice(index, 1);
+            }
+            
+            updateOrderDisplay();
+        }
+
+        function removeItemFromOrder(index) {
+            const itemName = currentOrder[index].name;
+            currentOrder.splice(index, 1);
+            updateOrderDisplay();
+            showNotification(`${itemName} removido do pedido`);
+        }
+
+        function updateOrderTotals() {
+            let subtotal = 0;
+            currentOrder.forEach(item => {
+                subtotal += item.price * item.quantity;
+            });
+
+            const serviceTax = subtotal * 0.10;
+            const total = subtotal + serviceTax;
+
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+            document.getElementById('service-tax').textContent = serviceTax.toFixed(2);
+            document.getElementById('order-total').textContent = total.toFixed(2);
+
+            // Habilitar/desabilitar botão de finalizar
+            const finalizeBtn = document.getElementById('finalize-order');
+            finalizeBtn.disabled = currentOrder.length === 0;
+        }
+
+        function generateTables() {
+            const container = document.querySelector('.grid-cols-4');
+            container.innerHTML = '';
+            
+            tables.forEach(table => {
+                const btn = document.createElement('button');
+                btn.className = `p-3 rounded-lg font-bold text-white transition duration-200 ${table.occupied ? 'bg-red-500 hover:bg-red-600' : 'bg-curral-green hover:bg-green-600'}`;
+                btn.textContent = table.number;
+                btn.title = table.occupied ? 'Mesa ocupada' : 'Mesa disponível';
+                
+                if (!table.occupied) {
+                    btn.addEventListener('click', () => selectTable(table));
+                }
+                
+                container.appendChild(btn);
+            });
+        }
+
+        function selectTable(table) {
+            currentTable = table;
+            currentTakeaway = false;
+            updateTableDisplay(`Mesa ${table.number}`);
+            enableOrderButtons();
+            showNotification(`Mesa ${table.number} selecionada`);
+        }
+
+        function updateTableDisplay(tableText) {
+            document.getElementById('current-table').textContent = tableText;
+            document.getElementById('table-indicator').textContent = tableText;
+            
+            const indicator = document.getElementById('table-indicator');
+            if (tableText === 'Viagem') {
+                indicator.className = 'text-sm bg-yellow-500 text-white px-3 py-1 rounded';
+            } else {
+                indicator.className = 'text-sm bg-white/30 px-3 py-1 rounded';
+            }
+        }
+
+        function enableOrderButtons() {
+            document.getElementById('finalize-order').disabled = false;
+        }
+
+        function finalizeOrder() {
+            if (currentOrder.length === 0) {
+                showNotification("Adicione itens ao pedido antes de finalizar!", "error");
+                return;
+            }
+
+            // Calcular total
+            let subtotal = 0;
+            currentOrder.forEach(item => {
+                subtotal += item.price * item.quantity;
+            });
+            const total = subtotal + (subtotal * 0.10);
+
+            // Atualizar dados financeiros
+            financialData.balance += total;
+            financialData.today.sales += total;
+            financialData.today.profit = financialData.today.sales - financialData.today.expenses;
+            financialData.week.sales += total;
+            financialData.week.profit = financialData.week.sales - financialData.week.expenses;
+            financialData.month.sales += total;
+            financialData.month.profit = financialData.month.sales - financialData.month.expenses;
+
+            // Adicionar transação
+            const tableText = currentTakeaway ? 'Viagem' : `Mesa ${currentTable.number}`;
+            financialData.today.transactions.unshift({
+                type: 'sale',
+                value: total,
+                description: `Venda ${tableText}`,
+                time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            // Mostrar recibo
+            showReceipt(total, tableText);
+
+            // Limpar pedido
+            currentOrder = [];
+            updateOrderDisplay();
+            updateFinancialDisplay();
+            
+            showNotification(`Pedido finalizado! Total: R$ ${total.toFixed(2)}`);
+        }
+
+        function showReceipt(total, tableText) {
+            let receipt = `=== LANCHONETE CURRAL ===\n`;
+            receipt += `Data: ${new Date().toLocaleDateString('pt-BR')}\n`;
+            receipt += `Hora: ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}\n`;
+            receipt += `Pedido: ${tableText}\n`;
+            receipt += `========================\n\n`;
+            
+            currentOrder.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                receipt += `${item.quantity}x ${item.name}\n`;
+                receipt += `  R$ ${itemTotal.toFixed(2)}\n`;
+            });
+            
+            receipt += `\n========================\n`;
+            receipt += `Subtotal: R$ ${(total / 1.10).toFixed(2)}\n`;
+            receipt += `Taxa serviço (10%): R$ ${(total * 0.10).toFixed(2)}\n`;
+            receipt += `TOTAL: R$ ${total.toFixed(2)}\n`;
+            receipt += `========================\n`;
+            receipt += `Obrigado pela preferência!\n`;
+            
+            alert(receipt);
+        }
+
+        function clearOrder() {
+            if (currentOrder.length === 0) {
+                showNotification("O pedido já está vazio!", "error");
+                return;
+            }
+
+            if (confirm("Tem certeza que deseja limpar o pedido atual?")) {
+                currentOrder = [];
+                updateOrderDisplay();
+                showNotification("Pedido limpo com sucesso");
+            }
+        }
+
+        function addTransaction(type) {
+            const amountInput = document.getElementById('cash-amount');
+            const descriptionInput = document.getElementById('cash-description');
+            
+            const amount = parseFloat(amountInput.value);
+            const description = descriptionInput.value.trim();
+            
+            if (isNaN(amount) || amount <= 0) {
+                showNotification("Insira um valor válido!", "error");
+                return;
+            }
+            
+            if (description === '') {
+                showNotification("Insira uma descrição!", "error");
+                return;
+            }
+            
+            if (type === 'expense' && amount > financialData.balance) {
+                showNotification("Saldo insuficiente!", "error");
+                return;
+            }
+            
+            // Atualizar saldo
+            if (type === 'income') {
+                financialData.balance += amount;
+            } else {
+                financialData.balance -= amount;
+                financialData.today.expenses += amount;
+                financialData.today.profit = financialData.today.sales - financialData.today.expenses;
+                financialData.week.expenses += amount;
+                financialData.week.profit = financialData.week.sales - financialData.week.expenses;
+                financialData.month.expenses += amount;
+                financialData.month.profit = financialData.month.sales - financialData.month.expenses;
+            }
+            
+            // Adicionar transação
+            financialData.today.transactions.unshift({
+                type: type === 'income' ? 'income' : 'expense',
+                value: amount,
+                description: description,
+                time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+            });
+            
+            // Limpar campos
+            amountInput.value = '';
+            descriptionInput.value = '';
+            
+            updateFinancialDisplay();
+            showNotification(`${type === 'income' ? 'Entrada' : 'Saída'} de R$ ${amount.toFixed(2)} registrada`);
+        }
+
+        function updateFinancialDisplay() {
+            document.getElementById('current-balance').textContent = financialData.balance.toFixed(2);
+            document.getElementById('profit-today').textContent = financialData.today.profit.toFixed(2);
+        }
+
+        function showReports() {
+            loadReport('daily');
+            document.getElementById('reports-modal').classList.remove('hidden');
+        }
+
+        function closeReports() {
+            document.getElementById('reports-modal').classList.add('hidden');
+        }
+
+        function loadReport(type) {
+            const container = document.getElementById('reports-content');
+            let html = '';
+            
+            if (type === 'daily') {
+                html = `
+                    <h4 class="text-lg font-bold mb-4">Relatório Diário - ${financialData.today.date}</h4>
+                    <div class="grid grid-cols-3 gap-4 mb-6">
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div class="text-sm text-green-700">Vendas Hoje</div>
+                            <div class="text-2xl font-bold text-green-800">R$ ${financialData.today.sales.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <div class="text-sm text-red-700">Despesas Hoje</div>
+                            <div class="text-2xl font-bold text-red-800">R$ ${financialData.today.expenses.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div class="text-sm text-blue-700">Lucro Hoje</div>
+                            <div class="text-2xl font-bold text-blue-800">R$ ${financialData.today.profit.toFixed(2)}</div>
+                        </div>
+                    </div>
+                    
+                    <h5 class="font-bold mb-3">Transações de Hoje</h5>
+                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                `;
+                
+                financialData.today.transactions.forEach(trans => {
+                    const color = trans.type === 'sale' ? 'text-green-600' : 
+                                 trans.type === 'income' ? 'text-blue-600' : 'text-red-600';
+                    const icon = trans.type === 'sale' ? 'fa-shopping-cart' : 
+                                 trans.type === 'income' ? 'fa-plus-circle' : 'fa-minus-circle';
+                    
+                    html += `
+                        <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center">
+                                <i class="fas ${icon} ${color} mr-3"></i>
+                                <div>
+                                    <div class="font-medium">${trans.description}</div>
+                                    <div class="text-sm text-gray-500">${trans.time}</div>
+                                </div>
+                            </div>
+                            <div class="font-bold ${color}">${trans.type === 'expense' ? '-' : '+'}R$ ${trans.value.toFixed(2)}</div>
+                        </div>
+                    `;
+                });
+                
+                html += `</div>`;
+            } else if (type === 'weekly') {
+                html = `
+                    <h4 class="text-lg font-bold mb-4">Relatório Semanal</h4>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div class="text-sm text-green-700">Vendas da Semana</div>
+                            <div class="text-2xl font-bold text-green-800">R$ ${financialData.week.sales.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <div class="text-sm text-red-700">Despesas da Semana</div>
+                            <div class="text-2xl font-bold text-red-800">R$ ${financialData.week.expenses.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div class="text-sm text-blue-700">Lucro Semanal</div>
+                            <div class="text-2xl font-bold text-blue-800">R$ ${financialData.week.profit.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            } else if (type === 'monthly') {
+                html = `
+                    <h4 class="text-lg font-bold mb-4">Relatório Mensal</h4>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                            <div class="text-sm text-green-700">Vendas do Mês</div>
+                            <div class="text-2xl font-bold text-green-800">R$ ${financialData.month.sales.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                            <div class="text-sm text-red-700">Despesas do Mês</div>
+                            <div class="text-2xl font-bold text-red-800">R$ ${financialData.month.expenses.toFixed(2)}</div>
+                        </div>
+                        <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div class="text-sm text-blue-700">Lucro Mensal</div>
+                            <div class="text-2xl font-bold text-blue-800">R$ ${financialData.month.profit.toFixed(2)}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+            
+            // Atualizar abas ativas
+            document.querySelectorAll('.report-tab').forEach(tab => {
+                tab.classList.remove('text-curral-red', 'border-b-2', 'border-curral-red');
+                if (tab.dataset.report === type) {
+                    tab.classList.add('text-curral-red', 'border-b-2', 'border-curral-red');
+                }
+            });
+            
+            // Adicionar event listeners às abas
+            document.querySelectorAll('.report-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    loadReport(this.dataset.report);
+                });
+            });
+        }
+
+        function openScanner() {
+            document.getElementById('scanner-modal').classList.remove('hidden');
+            // Simulação do scanner (em produção, integraria com uma biblioteca de QR Code)
+            setTimeout(() => {
+                document.getElementById('scanner-placeholder').innerHTML = `
+                    <div class="text-center">
+                        <i class="fas fa-camera text-4xl mb-2"></i>
+                        <p>Camera ativada</p>
+                        <p class="text-sm mt-2">Simulação: Clique em "Selecionar Manual"</p>
+                    </div>
+                `;
+            }, 1000);
+        }
+
+        function closeScanner() {
+            document.getElementById('scanner-modal').classList.add('hidden');
+        }
+
+        function handleKeyboardShortcuts(e) {
+            // F2 - Finalizar pedido
+            if (e.key === 'F2' || e.key === 'f2') {
+                e.preventDefault();
+                document.getElementById('finalize-order').click();
+            }
+            
+            // F3 - Limpar pedido
+            if (e.key === 'F3' || e.key === 'f3') {
+                e.preventDefault();
+                document.getElementById('clear-order').click();
+            }
+            
+            // F5 - Recarregar
+            if (e.key === 'F5' || e.key === 'f5') {
+                e.preventDefault();
+                showNotification("Sistema atualizado");
+            }
+            
+            // Ctrl + E - Nova entrada
+            if (e.ctrlKey && e.key === 'e') {
+                e.preventDefault();
+                document.getElementById('add-income').click();
+            }
+            
+            // Ctrl + S - Nova saída
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                document.getElementById('add-expense').click();
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('current-time').textContent = timeString;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const messageEl = document.getElementById('notification-message');
+            
+            // Cor baseada no tipo
+            const borderColor = type === 'error' ? 'border-red-500' : 'border-curral-red';
+            notification.className = notification.className.replace(/border-\w+-\d+/, borderColor);
+            
+            messageEl.textContent = message;
+            notification.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
